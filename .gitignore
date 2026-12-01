@@ -1,0 +1,9 @@
+# El dataset se descarga solo la primera vez (src/data.py)
+data/*.csv
+
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+venv/
+.DS_Store

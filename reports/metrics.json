@@ -1,0 +1,73 @@
+{
+  "dataset": {
+    "rows": 41188,
+    "customers_per_quarter": [
+      282,
+      8967,
+      1215,
+      976,
+      264,
+      615,
+      847,
+      332
+    ],
+    "overall_conversion_rate": 0.11265417111780131,
+    "period": "2008-05 to 2010-11"
+  },
+  "parameters": {
+    "capacity_top_k": 0.22,
+    "contact_cost": 5.0,
+    "sale_margin": 50.0,
+    "expected_value_threshold": 0.1,
+    "rolling_window_quarters": 4
+  },
+  "initial_model": {
+    "logistic": {
+      "auc": 0.49854104079949146,
+      "logloss": 1.7871636915430948,
+      "brier": 0.24374439277994286,
+      "base_rate": 0.24455474885168174,
+      "n": 13498,
+      "top22": {
+        "k": 0.22,
+        "n_contacted": 2970,
+        "sales_captured": 996,
+        "total_sales": 3301,
+        "capture": 0.3017267494698576,
+        "rate_in_selection": 0.33535353535353535,
+        "base_rate": 0.24455474885168174,
+        "lift": 1.371282041866713
+      }
+    },
+    "random_forest": {
+      "auc": 0.6873473665428441,
+      "logloss": 0.6903989033174532,
+      "brier": 0.2113923614920796,
+      "base_rate": 0.24455474885168174,
+      "n": 13498,
+      "top22": {
+        "k": 0.22,
+        "n_contacted": 2970,
+        "sales_captured": 1238,
+        "total_sales": 3301,
+        "capture": 0.3750378673129355,
+        "rate_in_selection": 0.41683501683501684,
+        "base_rate": 0.24455474885168174,
+        "lift": 1.704465027942762
+      }
+    }
+  },
+  "backtest": {
+    "mean_auc_frozen": 0.5019473742681176,
+    "mean_auc_expanding": 0.6572939737898167,
+    "mean_auc_rolling": 0.654564285850521,
+    "mean_capture_frozen": 0.2200009940556221,
+    "mean_capture_expanding": 0.3148768074172288,
+    "mean_capture_rolling": 0.3135926669077706,
+    "last_train_rows_expanding": 40856,
+    "last_train_rows_rolling": 2702,
+    "total_profit_frozen": 30190.0,
+    "total_profit_expanding": 35340.0,
+    "quarters_with_psi_in_review": 8
+  }
+}
