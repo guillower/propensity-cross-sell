@@ -34,9 +34,13 @@ term deposits.
 
 ![History](reports/figures/01_history.png)
 
-Conversion goes from under 4% to over 50%. The later campaigns are far more
-selective and far smaller. Any threshold calibrated in 2008 is meaningless two
-years later.
+Conversion goes from under 4% to over 50%, and it rises **within every segment**,
+not merely because the later campaigns call customers who were contacted before.
+Among customers never contacted at all it still goes from 4.9% to 21.3%. The
+dataset does not document what changed: the euribor collapsing from 5% to 0.6%
+makes a fixed-rate term deposit far more attractive, but a change of product or
+script would look exactly the same. Either way, any threshold calibrated in 2008
+is meaningless two years later.
 
 ---
 
@@ -58,28 +62,20 @@ production at the moment of deciding. It is excluded in `src/features.py`.
 
 ## Architecture comparison
 
-Seven models, two validation schemes: a random split (the standard in the
-literature on this dataset) and a temporal split (train on 2008, test on
-2009–2010).
+**The random split, which is the standard on this dataset, is useless here.** It
+shuffles 2008 rows in with 2010 rows, so the model trains on the future and is
+scored on the past, and all seven architectures come out between 0.796 and 0.804
+— indistinguishable. Only the temporal split says anything.
 
 ![Model comparison](reports/figures/02_model_comparison.png)
 
-| Model | AUC random | AUC temporal | Drop |
-|---|---|---|---|
-| Random forest | 0.804 | **0.687** | 0.117 |
-| SVM RBF (Nyström) | 0.801 | **0.687** | 0.113 |
-| HistGradientBoosting | 0.804 | 0.634 | 0.170 |
-| XGBoost | 0.801 | 0.633 | 0.168 |
-| LightGBM | 0.803 | 0.576 | 0.227 |
-| Elastic net | 0.796 | 0.502 | 0.294 |
-| Logistic regression | 0.796 | 0.498 | 0.297 |
+Out of time the seven fan out from 0.498 to 0.687 and the ordering reverses.
+Random forest and the SVM hold up at 0.687; LightGBM falls to 0.576 and the
+linear models to chance.
 
-**Under a random split the seven are indistinguishable** (0.796–0.804). Out of
-time they fan out, the ordering changes, and the linear models fall to pure
-chance.
-
-The cause is in the data, not the models: between train and test **the
-macroeconomic variables do not overlap at all**.
+The cause is in the data. The economic variables in the test period sit entirely
+outside the range the model trained on: the **highest** euribor in 2009–2010 is
+1.81, below the **lowest** one in 2008, which is 3.05. Not one value in common.
 
 | Variable | Range in 2008 | Range in 2009–10 | KS |
 |---|---|---|---|
@@ -87,10 +83,10 @@ macroeconomic variables do not overlap at all**.
 | `emp_var_rate` | −0.20 – 1.40 | −3.40 – −1.10 | 1.000 |
 | `nr_employed` | 5,176 – 5,228 | 4,964 – 5,099 | 1.000 |
 
-That is the 2008 financial crisis splitting the dataset in two. A KS of 1.000
-means complete separation. The linear models extrapolate beyond their range and
-invert the ordering; the tree-based ones saturate at the edge and degrade more
-gracefully.
+A KS of 1.000 is the formal measure of that: total separation, the 2008 crisis
+splitting the dataset in two. Asked about a euribor of 1, a linear model extends
+its line past anything it has seen and inverts the ordering; a tree stops at its
+last known split and degrades more gently.
 
 The production model is **random forest**: same temporal AUC as the SVM, four
 times faster to train, and with interpretable importances, which matters when
