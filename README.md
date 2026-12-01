@@ -30,13 +30,7 @@ term deposits.
 | Overall conversion | 11.27% |
 | Licence | CC BY 4.0 |
 
-The CSV carries no date, only the name of the month. Since the rows are in
-chronological order, the year is reconstructed by detecting the December-to-
-January rollovers (`src/data.py`). Without a time axis there is no backtest, no
-drift and no retraining.
-
-The first thing that reconstruction reveals is that **the 2010 portfolio looks
-nothing like the 2008 one**:
+**The 2010 portfolio looks nothing like the 2008 one**:
 
 ![History](reports/figures/01_history.png)
 
