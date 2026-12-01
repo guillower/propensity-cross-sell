@@ -264,37 +264,6 @@ def windows(bt: pd.DataFrame) -> None:
     plt.close(fig)
 
 
-def threshold_capacity(bt: pd.DataFrame) -> None:
-    """Share of the portfolio selected by a fixed versus a recalculated threshold."""
-    x = np.arange(len(bt))
-    fig, ax = plt.subplots(figsize=(9, 4.4))
-
-    ax.plot(x, bt["pct_portfolio_fixed_threshold"], color=ORANGE, linewidth=2,
-            marker="o", markersize=5)
-    ax.plot(x, bt["pct_portfolio_recalc_threshold"], color=BLUE, linewidth=2,
-            marker="o", markersize=5)
-    ax.axhline(0.22, color=TXT2, linewidth=1, linestyle=":", zorder=0)
-    ax.text(len(bt) - 0.5, 0.235, "team capacity: 22%", fontsize=7.5,
-            color=TXT2, ha="right")
-
-    fixed = bt["pct_portfolio_fixed_threshold"]
-    for i in (int(fixed.idxmin()), int(fixed.idxmax())):
-        ax.text(x[i], fixed.iloc[i] + 0.03, f"{fixed.iloc[i]:.0%}",
-                ha="center", fontsize=8, color=TXT2)
-    ax.text(2.2, 0.47, "2008 fixed threshold", color=ORANGE, fontsize=8.5)
-    ax.text(1, bt["pct_portfolio_recalc_threshold"].iloc[1] - 0.07,
-            "threshold recalculated each quarter", color=BLUE, fontsize=8.5)
-
-    ax.set_xticks(x, bt["quarter"], rotation=45, ha="right")
-    ax.set_ylabel("% of the portfolio contacted")
-    ax.set_ylim(0, 1.1)
-    ax.yaxis.set_major_formatter(lambda v, _: f"{v:.0%}")
-    ax.set_title("A fixed threshold blows through the call budget")
-    _clean(ax)
-    fig.savefig(FIG / "05_threshold_capacity.png")
-    plt.close(fig)
-
-
 def drift(bt: pd.DataFrame) -> None:
     """PSI of the score distribution against the training period."""
     x = np.arange(len(bt))
@@ -365,7 +334,6 @@ def main() -> None:
     lift_chart()
     backtest_auc(bt)
     windows(bt)
-    threshold_capacity(bt)
     drift(bt)
     importances()
     print(f"Figures written to {FIG}")

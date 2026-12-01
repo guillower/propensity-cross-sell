@@ -31,12 +31,11 @@ a model goes into production and then stays there for years while the portfolio,
 the economy and the campaign all change around it. This project measures what
 that costs.
 
-**Three questions, in order:**
+**Two questions, in order:**
 
 1. Which model should go into production — and does the usual way of choosing one
    even work here?
-2. Where exactly do we cut the ranked list, and does that cut stay valid?
-3. How fast does the whole thing rot, and can we see it coming before sales drop?
+2. How fast does the whole thing rot, and can we see it coming before sales drop?
 
 ---
 
@@ -166,53 +165,7 @@ collects **37.5%** of all the sales that were available.
 
 ---
 
-## Question 2: where do you cut the list?
-
-The model hands you a score between 0 and 1 for every customer. At some point that
-has to become a yes or a no, and the number that separates them is the
-**threshold**: call everyone above it, skip everyone below.
-
-Nobody uses the textbook 0.5. The threshold comes from one of two places
-(`src/thresholds.py`):
-
-- **Capacity.** The team can make N calls. Sort the list, walk down to position N,
-  and whatever score that customer has is the threshold. Here N is the top 22%,
-  which in 2008 put the cut at a score of **0.059**.
-- **Expected value.** Calling is worth it while `p × margin > cost`. At €5 a call
-  and €50 of margin, the break-even is 0.10.
-
-Either way you end up with a number. The temptation is to write that number into
-the pipeline and move on, and that is exactly the trap.
-
-### What the chart below shows
-
-A threshold is a line drawn through a distribution of scores. **Leave the line
-where it is and let the distribution move, and the line no longer means what it
-meant.** The chart tracks one thing per quarter: what share of the portfolio ends
-up above the cut.
-
-- The **orange line** is the 2008 threshold of 0.059, never touched again. In
-  2009Q2 it lets through 28% of the list. By 2010Q2 the model is handing out
-  higher scores to everyone, so the same 0.059 lets through **97%** — the
-  pipeline would be telling a team with 3,000 calls to ring almost 13,000 people.
-- The **blue line** is the same cut recomputed on each quarter's own scores. It
-  sits flat at 22% because that is how it is defined: walk down this quarter's
-  list to position N.
-- The **dotted line at 22%** is what the team can actually deliver.
-
-The orange line is the failure. Not because the model got worse — this chart says
-nothing about accuracy — but because a number that encoded "the top 22%" in 2008
-silently stopped encoding it.
-
-![Threshold and capacity](reports/figures/05_threshold_capacity.png)
-
-The threshold set in 2008 selects anywhere between **28.4% and 96.9%** of the
-portfolio depending on the quarter. Recalculated each quarter it stays pinned at
-22.0–22.3%.
-
----
-
-## Question 3: how fast does it rot?
+## Question 2: how fast does it rot?
 
 Eight quarters, 2009Q1 to 2010Q4. At the close of each one we know who actually
 bought, so the quarter can be scored after the fact and then folded into training
@@ -318,8 +271,6 @@ failures measured here are all invisible to the usual build-and-score workflow:
 
 - **The benchmark picks the wrong model.** A random split rates all seven
   architectures identically. Out of time they differ by 0.19 of AUC.
-- **The threshold expires before the model does.** A number that meant "the top
-  22%" came to mean "97% of the list", with no error anywhere.
 - **The model degrades to chance and nothing in the pipeline says so.** AUC 0.502
   after two years. Drift flagged it from the first quarter.
 
