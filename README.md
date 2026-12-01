@@ -106,10 +106,29 @@ Trained on 2008, evaluated on the 13,498 contacts from 2009–2010.
 | Capture in the top 22% | **37.5%** | 30.2% |
 | Lift in the top 22% | **1.70** | 1.37 |
 
-![Lift chart](reports/figures/03_lift_chart.png)
+### How to read the chart below
 
-Contacting the most propense 22% captures 37.5% of the sales. The first decile
-converts 1.69 times above the mean.
+Sort all 13,498 test customers by the score the model gives them, highest first,
+and cut the list into ten equal groups of about 1,350. D1 is the tenth the model
+rates most likely to buy, D10 the tenth it rates least likely.
+
+**Top panel.** The average conversion across the whole test set is 24.5%. Each
+bar is that group's own conversion divided by the 24.5%. D1 at 1.69 means the
+group buys 1.69 times more often than average; D10 at 0.35, about a third as
+often. The dotted line at 1.0 is what every bar would look like if the model
+were worthless, since a random tenth of the list converts at the average. What
+matters is only that the bars fall from left to right: when they do, the model
+has ranked correctly.
+
+**Bottom panel.** Now call the groups in that order — D1 first, then D2, and so
+on — and track how many of the sales you have collected along the way. The
+dashed line is the same exercise without a model: call a random 20% of the list
+and you get 20% of the sales, which is why it is a straight diagonal. The shaded
+gap between the two is what the model is worth. The marked point is the one this
+project runs at: the sales team has capacity for the top 22% of the list, and
+calling it collects **37.5%** of all the sales that were available.
+
+![Lift chart](reports/figures/03_lift_chart.png)
 
 ---
 

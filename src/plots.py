@@ -148,14 +148,38 @@ def lift_chart() -> None:
     a1.set_ylim(0, lf["lift"].max() * 1.2)
     _clean(a1)
 
+    # The reference line is y = x by construction: call 20% of the list at
+    # random and you collect 20% of the sales. Labelling it "random" rather
+    # than "portfolio contacted" is what makes the panel readable; the shaded
+    # gap between the two curves is the entire value of the model.
+    a2.fill_between(x, lf["cum_pct_portfolio"], lf["cum_capture"],
+                    color=ORANGE, alpha=0.13, zorder=0)
     a2.plot(x, lf["cum_capture"], color=ORANGE, linewidth=2, marker="o", markersize=5)
-    a2.plot(x, lf["cum_pct_portfolio"], color=AQUA, linewidth=1.5, linestyle="--")
-    a2.text(3, lf["cum_capture"].iloc[3] + 0.07, "sales captured",
+    a2.plot(x, lf["cum_pct_portfolio"], color=TXT2, linewidth=1.4, linestyle="--")
+    a2.text(2.5, lf["cum_capture"].iloc[2] + 0.07, "calling in model order",
             fontsize=8.5, color=ORANGE, ha="center")
-    a2.text(6, lf["cum_pct_portfolio"].iloc[6] - 0.13, "portfolio contacted",
-            fontsize=8.5, color=AQUA, ha="center")
-    a2.set_title("Cumulative capture")
-    a2.set_ylabel("cumulative %")
+    a2.text(6.2, lf["cum_pct_portfolio"].iloc[6] - 0.11, "calling at random",
+            fontsize=8.5, color=TXT2, ha="center")
+
+    # Mark the operating point the whole project uses: the top 22%. It falls
+    # between D2 and D3, so without this marker the headline figure of 37.5%
+    # cannot be located anywhere on the chart. Position: a portfolio fraction
+    # p sits at x = p*10 - 1, so 0.22 lands at x = 1.2.
+    cap_k, cap_y = 0.22, 0.375
+    cap_x = cap_k * 10 - 1
+    a2.plot([cap_x], [cap_y], marker="D", markersize=7, color=RED, zorder=5)
+    a2.vlines(cap_x, 0, cap_y, color=RED, linewidth=1, linestyle=":", zorder=1)
+    a2.annotate(
+        f"team capacity: call the top {cap_k:.0%}\nand you collect {cap_y:.1%} "
+        f"of all the sales",
+        xy=(cap_x, cap_y), xytext=(cap_x + 0.45, 0.12),
+        fontsize=8.5, color=TXT, ha="left",
+        arrowprops=dict(arrowstyle="-", color=RED, linewidth=0.9,
+                        shrinkA=0, shrinkB=5),
+    )
+
+    a2.set_title("Share of all sales collected, calling the deciles in order")
+    a2.set_ylabel("cumulative % of sales")
     a2.set_ylim(0, 1.08)
     a2.yaxis.set_major_formatter(lambda v, _: f"{v:.0%}")
     a2.set_xticks(x, [f"D{i}" for i in lf["decile"]])
