@@ -85,9 +85,40 @@ random dialling.
 | *Frozen 2008 model* | *751* | *22.8%* |
 | *Calling at random* | *726* | *22.0%* |
 
-Three gaps, and they are not the same size at all. Each one is the spread
-between the best and worst option on that axis, averaged over everything else,
-so that the three are measured the same way:
+### Which choice actually moved the number
+
+Nine of those contenders form a 3 × 3 grid: three architectures against three
+retraining windows. Averaging a row isolates the architecture, averaging a
+column isolates the window, and the two are then measured the same way.
+
+| retrained monthly, keeping | all history | 12 months | 6 months | **row mean** |
+|---|---|---|---|---|
+| Logistic regression | 1,066 | 1,060 | 1,029 | 1,051.67 |
+| Random forest | 1,065 | 1,062 | 1,040 | **1,055.67** |
+| LightGBM | 977 | 966 | 979 | **974.00** |
+| **column mean** | **1,036.00** | 1,029.33 | **1,016.00** | |
+
+**Architecture** — best row mean against worst:
+
+```
+Random forest   (1,065 + 1,062 + 1,040) / 3 = 1,055.67
+LightGBM        (  977 +   966 +   979) / 3 =   974.00
+                                       gap  =      81.67   ->  +82
+```
+
+**Window** — best column mean against worst:
+
+```
+keep all history  (1,066 + 1,065 + 977) / 3 = 1,036.00
+keep 6 months     (1,029 + 1,040 + 979) / 3 = 1,016.00
+                                       gap  =     20.00   ->  +20
+```
+
+**Retraining at all** — best row mean against the frozen 2008 model:
+
+```
+1,055.67 - 751 = 304.67   ->  +305
+```
 
 | What you change | Sales it is worth |
 |---|---|
@@ -95,67 +126,64 @@ so that the three are measured the same way:
 | Picking the right architecture | +82 |
 | Picking the right window | +20 |
 
-**Retraining is worth about four times the architecture and fifteen times the
-window.** Every hour spent choosing between gradient boosters is an hour not
-spent on the thing that actually moves the number.
+```
+ 82 / 20  =  4.1x    architecture over window
+305 / 82  =  3.7x    retraining over architecture
+305 / 20  = 15.2x    retraining over window
+```
 
-The grid behind those three numbers, in total sales:
-
-| retrained monthly, keeping | all history | 12 months | 6 months | mean |
-|---|---|---|---|---|
-| Logistic regression | 1,066 | 1,060 | 1,029 | 1,052 |
-| Random forest | 1,065 | 1,062 | 1,040 | **1,056** |
-| LightGBM | 977 | 966 | 979 | 974 |
-| **mean** | **1,036** | 1,029 | 1,016 | |
+The ordering is **retraining ≫ architecture > window**, and it is readable
+straight off the grid without any arithmetic: moving between rows costs you
+eighty-odd sales, moving between columns costs you twenty, and every row sits
+three hundred above the frozen model.
 
 ![Cumulative sales](reports/figures/10_cumulative_sales.png)
+
+### Why the window came last here, and where it would not
+
+The window finishing last is a property of **these variables**, not a general
+rule, and it is the result least likely to carry over.
+
+What the model gets to look at is a customer's age, job, marital status,
+education, and whether they hold a mortgage or a loan, plus the campaign history
+and a handful of macro indicators. None of those is an amount, and almost none of
+them drifts in meaning: "retired" meant the same thing in 2008 as in 2010, and a
+split on it keeps working. Old rows are not wrong, they are simply inert — rules
+keyed on a high euribor never fire for a 2010 customer, so they sit in the model
+unused rather than firing wrongly.
+
+Monetary variables behave differently. A split learned as `income > €3,000`
+keeps firing years later while €3,000 steadily stops meaning what it meant, so
+the rule is not left unused, it is left **used wrongly**. The same goes for
+balances, instalments and outstanding debt. On a dataset with those columns, old
+rows would be actively misleading and the ranking of these three gaps could
+easily invert.
+
+Two fixes, which combine rather than compete: shorten the window, or strip the
+unit off the variable by replacing the absolute amount with its percentile within
+its own period. Someone in the 70th percentile of income for their month is in the
+70th in 2023 and in 2026, however the euro figure moves, so the split stops
+expiring and no history has to be thrown away.
 
 ---
 
 ## Three things worth sitting with
 
-### The simplest model wins
+**The simplest model wins.** Logistic regression takes it by a single sale. Scored
+instead the usual way — one 2008 model held fixed through 2010 — it looks like
+pure chance (AUC 0.498) against random forest's 0.687, because it extrapolated a
+euribor it had never seen. Retrain monthly and the data is never out of range.
+*An architecture ranking from a one-shot benchmark does not survive a retraining
+schedule.*
 
-Logistic regression takes it, a single sale ahead of random forest. That is not
-the answer this repository originally reached: scored once on a 2008 model held
-fixed through 2010, logistic regression lands at an AUC of 0.498 — pure chance —
-and random forest at 0.687.
+**Throwing away old data costs almost nothing** — here. The 12-month window
+finishes within 0.6% of keeping everything, on **3,173 rows instead of 41,060**,
+for the reason above: with no monetary variable, old rows go inert rather than
+wrong.
 
-Both numbers are true. They disagree because they measure different setups. What
-destroyed the logistic model in the fixed setup was extrapolation: it had learned
-on a euribor between 3.05 and 5.04 and was asked about one between 0.63 and 1.81,
-so it extended its line past anything it had seen and inverted the ranking. The
-moment you retrain monthly, the data is never out of range and the weakness never
-appears.
-
-**The architecture ranking you get out of a one-shot benchmark does not survive
-contact with a retraining schedule.**
-
-### Throwing away old data costs almost nothing
-
-The 12-month rolling window finishes within 0.6% of keeping everything — while
-training on **3,173 rows instead of 41,060**, thirteen times less data.
-
-Old rows turn out not to be harmful, just inert. A tree does not average, it asks:
-"is the customer retired?", "did they buy in the previous campaign?" Those answers
-still hold. The rules that did expire, the ones keyed on a high euribor, simply
-never fire for a 2010 customer — they sit in the model unused.
-
-A caveat that matters if you are carrying this to your own data: this dataset has
-**no monetary customer variable**. With incomes or balances a different failure
-appears, and the rolling window becomes the right fix rather than a free
-optimisation. A rule learned as "income > €3,000" keeps firing years later, but
-€3,000 no longer means what it meant: the rule is not left unused, it is left
-*used wrongly*. The surgical fix there is to replace the amount with its
-percentile within the period, which does not expire.
-
-### The stale model is barely better than no model
-
-751 sales against 726 for random dialling. Two years of drift reduced a working
-model to a 3.5% edge over a coin flip.
-
-That is the number to quote when someone asks why a monitoring pipeline is worth
-building.
+**The stale model is barely better than no model.** 751 sales against 726 for
+random dialling — two years of drift leave a 3.5% edge over a coin flip. That is
+the number to quote when someone asks why monitoring is worth building.
 
 ---
 
@@ -219,24 +247,6 @@ below the **lowest** one in 2008, which is 3.05. Not one value in common.
 A KS of 1.000 means total separation. And as the race shows, this whole effect is
 an artefact of not retraining — which is precisely why a benchmark that never
 retrains should not be used to pick a production model.
-
----
-
-## Does a model see its own decay coming?
-
-The race can only be scored after the fact: you need to know who bought. In
-production that answer arrives months late, so the useful question is whether
-anything warns you earlier.
-
-PSI compares today's score distribution against the training period and needs no
-outcomes at all — it can be computed on day one. Convention: below 0.10 stable,
-0.10–0.25 watch, above 0.25 review.
-
-![Drift](reports/figures/06_drift.png)
-
-**Every quarter lands in the review band**, between 1.8 and 8.7, up to
-thirty-five times the alarm level. The signal was there from the start of every
-single period, long before the sales numbers could have shown it.
 
 ---
 
