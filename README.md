@@ -55,7 +55,12 @@ Two dimensions race at once:
 | | |
 |---|---|
 | **Architecture** | logistic regression · random forest · LightGBM |
-| **Retraining policy** | all months so far · last 12 months · last 6 months |
+| **Retraining policy** | keep all history · keep 12 months · keep 6 months |
+
+**All three policies retrain every single month** — nineteen fits each. The only
+thing that differs is how much history each fit is allowed to keep. By the last
+month, "keep all history" is training on 41,060 rows and "keep 6 months" on
+1,492.
 
 Two floors run alongside: a model trained once on 2008 and never touched, and
 random dialling.
@@ -68,29 +73,40 @@ random dialling.
 
 | Contender | Sales | Of all available |
 |---|---|---|
-| Logistic regression · all months | **1,066** | 32.3% |
-| Random forest · all months | 1,065 | 32.3% |
-| Random forest · last 12 months | 1,062 | 32.2% |
-| Logistic regression · last 12 months | 1,060 | 32.1% |
-| Random forest · last 6 months | 1,040 | 31.5% |
-| Logistic regression · last 6 months | 1,029 | 31.2% |
-| LightGBM · last 6 months | 979 | 29.7% |
-| LightGBM · all months | 977 | 29.6% |
-| LightGBM · last 12 months | 966 | 29.3% |
+| Logistic regression · keep all history | **1,066** | 32.3% |
+| Random forest · keep all history | 1,065 | 32.3% |
+| Random forest · keep 12 months | 1,062 | 32.2% |
+| Logistic regression · keep 12 months | 1,060 | 32.1% |
+| Random forest · keep 6 months | 1,040 | 31.5% |
+| Logistic regression · keep 6 months | 1,029 | 31.2% |
+| LightGBM · keep 6 months | 979 | 29.7% |
+| LightGBM · keep all history | 977 | 29.6% |
+| LightGBM · keep 12 months | 966 | 29.3% |
 | *Frozen 2008 model* | *751* | *22.8%* |
 | *Calling at random* | *726* | *22.0%* |
 
-Three gaps, and they are not the same size at all:
+Three gaps, and they are not the same size at all. Each one is the spread
+between the best and worst option on that axis, averaged over everything else,
+so that the three are measured the same way:
 
 | What you change | Sales it is worth |
 |---|---|
-| Retraining at all, versus not | **+315** |
-| Picking the right architecture | +89 |
+| Retraining at all, versus not | **+305** |
+| Picking the right architecture | +82 |
 | Picking the right window | +20 |
 
-**Retraining is worth three and a half times the architecture and fifteen times
-the window.** Every hour spent choosing between gradient boosters is an hour not
+**Retraining is worth about four times the architecture and fifteen times the
+window.** Every hour spent choosing between gradient boosters is an hour not
 spent on the thing that actually moves the number.
+
+The grid behind those three numbers, in total sales:
+
+| retrained monthly, keeping | all history | 12 months | 6 months | mean |
+|---|---|---|---|---|
+| Logistic regression | 1,066 | 1,060 | 1,029 | 1,052 |
+| Random forest | 1,065 | 1,062 | 1,040 | **1,056** |
+| LightGBM | 977 | 966 | 979 | 974 |
+| **mean** | **1,036** | 1,029 | 1,016 | |
 
 ![Cumulative sales](reports/figures/10_cumulative_sales.png)
 
@@ -263,8 +279,8 @@ A propensity model is not a thing you build, it is a thing you run. Measured in
 sales rather than AUC, the ranking of what matters is not the one the modelling
 literature implies:
 
-1. **Retrain.** Worth +315 sales. Nothing else comes close.
-2. **The architecture barely matters** once you do. +89 sales between the best and
+1. **Retrain.** Worth +305 sales. Nothing else comes close.
+2. **The architecture barely matters** once you do. +82 sales between the best and
    worst of three reasonable choices, and the simplest one wins.
 3. **The window matters even less.** +20 sales, and the lean option trains on
    thirteen times less data.
